@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>FX Settlement Operations Procedure</title>
+</head>
+<body>
+
+    <h1>FX Settlement Operations Manual</h1>
+
+    <h2>1. AWAITING SI</h2>
+
+    <p>
+        A settlement enters AWAITING SI when the system
+        cannot identify one unique and valid Standard
+        Settlement Instruction (SSI).
+    </p>
+
+    <h3>Common Reasons</h3>
+
+    <ul>
+        <li>SSI configuration is missing.</li>
+        <li>Multiple matching SSIs exist.</li>
+        <li>SSI details are incomplete or invalid.</li>
+    </ul>
+
+    <h3>Operations Actions</h3>
+
+    <p>
+        Operations should review the settlement details
+        and coordinate with the Static Data team to
+        resolve missing or incorrect SSI configuration.
+    </p>
+
+    <h2>2. SETTLEMENT PROCESSING RULES</h2>
+
+    <table border="1">
+        <tr>
+            <th>Settlement State</th>
+            <th>Condition</th>
+            <th>Operations Action</th>
+        </tr>
+        <tr>
+            <td>AWAITING SI</td>
+            <td>Missing SSI</td>
+            <td>Contact Static Data team</td>
+        </tr>
+        <tr>
+            <td>RISK CHECK FAILED</td>
+            <td>High-value payment</td>
+            <td>Follow approval process</td>
+        </tr>
+        <tr>
+            <td>READY TO SETTLE</td>
+            <td>Execution time is in future</td>
+            <td>No immediate action required</td>
+        </tr>
+    </table>
+
+</body>
+</html>

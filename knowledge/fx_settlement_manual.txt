@@ -1,0 +1,236 @@
+# FX SETTLEMENT OPERATIONS MANUAL
+
+## 1. INTRODUCTION
+
+This manual describes the operational handling of FX settlement processing. It covers the major settlement states, common processing exceptions, and the actions expected from Operations.
+
+The AI Post-Trade Investigation Assistant may use this manual to explain settlement procedures and recommend investigation steps. It must not perform business approvals, modify settlement instructions, or override deterministic processing controls.
+
+## 2. AWAITING SI — SETTLEMENT INSTRUCTIONS
+
+### 2.1 Description
+
+A settlement enters AWAITING SI when the settlement system cannot identify one unique and valid Standard Settlement Instruction (SSI) for the relevant counterparty, currency, and settlement method.
+
+The system requires a valid SSI before it can proceed with payment instruction generation.
+
+### 2.2 Common Reasons
+
+A settlement may enter AWAITING SI for the following reasons:
+
+- No SSI has been configured for the counterparty and currency combination.
+- Multiple SSIs match the settlement criteria, so the system cannot select one uniquely.
+- The configured SSI is incomplete.
+- The SSI contains invalid or outdated settlement details.
+- The counterparty has not completed the required static data setup.
+
+### 2.3 Operations Procedure
+
+Operations should review the settlement details and identify the reason why an SSI could not be assigned.
+
+If the SSI is missing or incorrect, Operations should coordinate with the Static Data team to establish or correct the required configuration.
+
+If multiple SSIs match, the relevant static data configuration must be reviewed to establish the correct unique instruction.
+
+Operations must follow the bank's SSI maintenance and approval procedures. The AI assistant must not independently select, create, or modify an SSI.
+
+### 2.4 Expected System Behaviour
+
+AWAITING SI is a business exception state. It does not necessarily indicate a technical processing failure.
+
+The settlement should remain in this state until the required SSI issue is resolved through the appropriate business process.
+
+## 3. RISK CHECK FAILED
+
+### 3.1 Description
+
+A settlement enters RISK CHECK FAILED when one or more configured risk controls prevent the payment from proceeding.
+
+The settlement must not be treated as ready for payment instruction generation until the relevant risk issue has been reviewed and resolved.
+
+### 3.2 Common Reasons
+
+Possible reasons include:
+
+- Payment amount exceeds a configured high-value threshold.
+- Client confirmation is required.
+- The client is classified as RED under the applicable risk configuration.
+- The client is subject to sensitive-client restrictions.
+- Duplicate payment detection identifies a possible or actual duplicate.
+- Another configured risk control has failed.
+
+### 3.3 Operations Procedure
+
+Operations should inspect the actual risk failure reason rather than relying only on the settlement status.
+
+The applicable business team must review the failure and follow the required approval or exception-handling process.
+
+For high-value payments, the configured threshold and relevant reference data should be checked.
+
+For duplicate payment alerts, Operations should establish whether the payment is an actual duplicate or a potential duplicate requiring further review.
+
+The AI assistant may explain the recorded failure reason and identify the relevant procedure. It must not approve a payment, bypass a risk check, or change a client's risk classification.
+
+### 3.4 Expected System Behaviour
+
+RISK CHECK FAILED is an expected business exception when a configured risk control has prevented processing.
+
+The settlement should remain subject to the applicable business review and approval process.
+
+## 4. READY TO SETTLE
+
+### 4.1 Description
+
+A settlement enters READY TO SETTLE when all required processing checks have completed successfully and no further business action is pending.
+
+The settlement waits for its configured execution time. At that time, the settlement scheduler is expected to pick it up for payment instruction generation.
+
+### 4.2 Execution Time in the Future
+
+If the configured execution time is in the future, the settlement is normally behaving as expected.
+
+Operations should not treat this as a processing issue merely because the settlement has not yet progressed.
+
+### 4.3 Execution Time Recently Passed
+
+If the execution time has just passed, the scheduler may not yet have picked up the settlement.
+
+Operations should allow the configured scheduling interval before treating the settlement as delayed.
+
+### 4.4 Execution Time Significantly Overdue
+
+If the execution time has passed significantly and the settlement remains READY TO SETTLE, Operations should investigate a possible processing or scheduler delay.
+
+Relevant investigation areas may include scheduler execution, backlog, service availability, and processing logs.
+
+The AI assistant should distinguish between a settlement waiting for its scheduled execution time and one that is significantly overdue.
+
+## 5. CREATED
+
+### 5.1 Description
+
+A settlement enters CREATED when the settlement record has been successfully created but is not yet eligible for further processing.
+
+### 5.2 Forward-Dated Settlements
+
+For certain forward FX transactions, the value date may be more than seven days away.
+
+In such cases, the settlement may remain in CREATED intentionally until it becomes eligible for subsequent processing.
+
+### 5.3 Operations Procedure
+
+Operations should compare the settlement value date with the current date and the configured processing rules.
+
+If the value date is sufficiently far in the future, CREATED may represent normal system behaviour rather than a stuck settlement.
+
+If the settlement should already have progressed according to the applicable processing rules, further investigation may be required.
+
+## 6. INSTRUCTION SENT
+
+### 6.1 Description
+
+A settlement enters INSTRUCTION SENT after the payment instruction has been generated and sent through the configured payment instruction channel.
+
+For applicable FX payments, this may include generation and transmission of a SWIFT payment message.
+
+### 6.2 Operations Procedure
+
+Operations should verify the payment instruction details and inspect the relevant transmission or acknowledgement records where required.
+
+If an instruction has been generated but the expected downstream acknowledgement is missing, Operations should investigate using the relevant payment messaging and monitoring procedures.
+
+The AI assistant must not assume that an instruction has been successfully settled merely because it has reached INSTRUCTION SENT.
+
+## 7. EXCEPTION
+
+### 7.1 Description
+
+A settlement enters EXCEPTION when processing encounters an issue that requires investigation.
+
+The status alone does not explain the underlying problem. The recorded exception reason is essential evidence.
+
+### 7.2 Operations Procedure
+
+Operations should inspect the actual exception code and description.
+
+The investigation should identify the processing stage at which the failure occurred and determine whether it is caused by reference data, business validation, date validation, technical processing, or another issue.
+
+For example, a settlement may fail because its value date is not a valid business day for the relevant currency or market.
+
+The AI assistant must use the recorded exception details as evidence. It must not invent an exception reason based only on the EXCEPTION status.
+
+## 8. TRADE, EVENT, CASHFLOW AND SETTLEMENT RELATIONSHIPS
+
+### 8.1 Trade Lifecycle Events
+
+An FX trade may have multiple lifecycle events, including NEW, AMEND, and CANCEL.
+
+The investigation should verify whether the relevant lifecycle events have been received and processed successfully.
+
+A trade may exist even when a subsequent amendment or cancellation event has not been processed correctly.
+
+### 8.2 Cashflow Processing
+
+A trade may generate multiple cashflows, such as the two currency legs of an FX transaction.
+
+Each cashflow should be checked independently for its processing state and relevant value date.
+
+The investigation should establish whether the expected cashflows have been created and processed.
+
+### 8.3 Cashflow and Settlement Linkage
+
+A cashflow is linked to its settlement using a linkage identifier.
+
+Different cashflows may have different linkage identifiers.
+
+One cashflow may be associated with multiple settlement records because the original obligation can be split into multiple settlements.
+
+Therefore, the number of settlements is not necessarily equal to the number of cashflows.
+
+### 8.4 Net and Gross Processing
+
+Net and gross processing are important settlement attributes.
+
+Operations may need to inspect whether cashflows are eligible for netting and whether the resulting settlement obligations reflect the expected processing method.
+
+The AI assistant should report the available netting information but must not infer successful netting without supporting processing evidence.
+
+## 9. INVESTIGATION ORDER AND GUARDRAILS
+
+### 9.1 Verify Trade Existence First
+
+The investigation must first establish whether the trade exists in the authoritative transaction processing system.
+
+If the trade does not exist, the next step is to inspect the replay or rejection records.
+
+### 9.2 Missing Trade
+
+If the trade is absent, Operations should inspect replay attempts and identify whether the trade was rejected due to a business data issue or failed due to a technical processing issue.
+
+If the trade does not exist, the investigation must stop after reviewing the replay information.
+
+The assistant must not query downstream events, cashflows, or settlements for a trade that does not exist.
+
+### 9.3 Existing Trade
+
+If the trade exists, the investigation may proceed to verify lifecycle events, cashflows, and related settlements.
+
+The assistant should use the cashflow linkage identifiers to identify the relevant settlement records.
+
+### 9.4 Transaction Database and UI Database
+
+The transaction processing database is authoritative for settlement processing state.
+
+The user interface may use a separate read model that is updated asynchronously.
+
+The assistant may compare the transaction processing state with the UI state and report any inconsistency.
+
+It must not assume that the UI state is authoritative or combine UI state with transaction processing state as if they were the same source.
+
+### 9.5 Evidence-Based Reporting
+
+Every investigation finding must be supported by retrieved system evidence or an applicable procedure.
+
+The assistant must distinguish between confirmed facts, possible issues, unknown information, and recommended next actions.
+
+It must not invent trade details, event records, cashflows, settlement states, exception reasons, or operational approvals.

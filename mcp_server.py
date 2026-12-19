@@ -1,0 +1,152 @@
+from mcp.server import MCPServer
+
+from tools.replay_tools import get_replay
+from tools.rag_tools import search_settlement_procedures
+
+from tools.trade_tools import (
+    get_trade,
+    get_events,
+    get_cashflows,
+    get_settlement,
+    get_ui_settlement_state,
+)
+
+import logging
+import sys
+
+logging.basicConfig(
+    level=logging.INFO,
+    stream=sys.stderr,
+    format="%(asctime)s %(levelname)s %(name)s - %(message)s"
+)
+
+logger = logging.getLogger(__name__)
+
+mcp = MCPServer(
+    "Post-Trade Investigator",
+    log_level="DEBUG"
+)
+
+
+@mcp.tool()
+def get_trade_tool(trade_id: str) -> dict:
+    """Retrieve a trade by ID. Returns found=false if the trade does not exist."""
+
+    logger.info("get_trade_tool called: trade_id=%s", trade_id)
+
+    result = get_trade(trade_id)
+
+    if result is None:
+        return {
+            "found": False,
+            "trade_id": trade_id
+        }
+
+    return {
+        "found": True,
+        "trade": result
+    }
+
+@mcp.tool()
+def get_replay_tool(trade_id: str) -> dict:
+    """Retrieve replay processing attempts and rejection or failure reasons for a trade."""
+
+    logger.info("get_replay_tool called: trade_id=%s", trade_id)
+
+    try:
+        result = get_replay(trade_id)
+
+        logger.info(
+            "get_replay_tool completed: trade_id=%s result=%s",
+            trade_id,
+            result
+        )
+
+        return result
+
+    except Exception:
+        logger.exception(
+            "get_replay_tool failed: trade_id=%s",
+            trade_id
+        )
+        raise
+
+
+@mcp.tool()
+def search_settlement_procedures_tool(question: str) -> dict:
+    """Search the internal FX settlement operations manual for relevant procedures and investigation guidance."""
+
+    logger.info(
+        "search_settlement_procedures_tool called: question=%s",
+        question
+    )
+
+    try:
+        result = search_settlement_procedures(question)
+
+        logger.info(
+            "search_settlement_procedures_tool completed"
+        )
+
+        return result
+
+    except Exception:
+        logger.exception(
+            "search_settlement_procedures_tool failed"
+        )
+        raise
+
+
+@mcp.tool()
+def get_events_tool(trade_id: str) -> dict:
+    """Retrieve lifecycle events such as NEW, AMEND and CANCEL for a trade."""
+
+    logger.info("get_events_tool called: trade_id=%s", trade_id)
+
+    return {
+        "trade_id": trade_id,
+        "events": get_events(trade_id)
+    }
+
+
+@mcp.tool()
+def get_cashflows_tool(trade_id: str) -> dict:
+    """Retrieve cashflows generated for a trade."""
+
+    logger.info("get_cashflows_tool called: trade_id=%s", trade_id)
+
+    return {
+        "trade_id": trade_id,
+        "cashflows": get_cashflows(trade_id)
+    }
+
+
+@mcp.tool()
+def get_settlement_tool(trade_id: str) -> dict:
+    """Retrieve settlement records associated with a trade."""
+
+    logger.info("get_settlement_tool called: trade_id=%s", trade_id)
+
+    return {
+        "trade_id": trade_id,
+        "settlements": get_settlement(trade_id)
+    }
+
+
+@mcp.tool()
+def get_ui_settlement_state_tool(trade_id: str) -> dict:
+    """Retrieve the settlement state from the UI read model for CQRS consistency checks."""
+
+    logger.info(
+        "get_ui_settlement_state_tool called: trade_id=%s",
+        trade_id
+    )
+
+    return {
+        "trade_id": trade_id,
+        "ui_settlement": get_ui_settlement_state(trade_id)
+    }
+
+
+if __name__ == "__main__":
+    mcp.run()

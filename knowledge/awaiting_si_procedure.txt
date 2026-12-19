@@ -1,0 +1,22 @@
+Procedure: Settlement in AWAITING SI
+
+A settlement enters AWAITING SI when the system cannot
+identify one unique, valid Standard Settlement Instruction (SSI).
+
+Common reasons:
+1. No SSI is configured for the counterparty and currency.
+2. Multiple SSIs match the settlement.
+3. The available SSI is incomplete or invalid.
+
+Operations actions:
+1. Review the settlement and identify the SSI issue.
+2. If no SSI exists, coordinate with the Static Data team
+   to configure it.
+3. If multiple SSIs match, arrange for the correct SSI
+   to be identified.
+4. Verify that the SSI is valid before settlement processing
+   can continue.
+
+The AI assistant must not select or modify an SSI.
+It should explain the issue and recommend the appropriate
+Operations action.
