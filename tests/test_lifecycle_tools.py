@@ -11,6 +11,8 @@ def test_post_settlement_amendment_delta_and_incomplete_synthetic_cancel():
     assert result["amendment_analyses"][0]["delta_direction"] == "INCREASE"
     assert result["synthetic_cancellation"]["amount"] == "120.00"
     assert result["cancellation_analysis"]["classification"] == "CANCELLATION_INCOMPLETE"
+    assert result["cancellation_analysis"]["synthetic_state"] == "EXCEPTION"
+    assert result["cancellation_analysis"]["synthetic_state_consistent"] is False
     assert result["cancellation_analysis"]["outstanding_settlement_ids"] == ["ST002"]
     assert result["cancellation_analysis"]["counts_as_financial_settlement"] is False
     assert len(result["financial_settlements"]) == 2
@@ -20,6 +22,7 @@ def test_terminated_synthetic_cancel_does_not_read_underlying_records():
     result = get_lifecycle_investigation_data("FXLIFE002")
 
     assert result["cancellation_analysis"]["classification"] == "CANCELLATION_COMPLETE"
+    assert result["cancellation_analysis"]["synthetic_state_consistent"] is True
     assert result["cancellation_analysis"]["underlying_check_required"] is False
     assert result["cancellation_analysis"]["underlying_settlements_checked"] == 0
 
