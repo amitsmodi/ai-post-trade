@@ -149,5 +149,12 @@ def get_ui_settlement_state_tool(trade_id: str) -> dict:
     }
 
 
+@mcp.tool()
+def get_lifecycle_investigation_tool(trade_id: str) -> dict:
+    """Retrieve deterministic amendment and synthetic cancellation analysis."""
+    logger.info("get_lifecycle_investigation_tool called: trade_id=%s", trade_id)
+    return get_lifecycle_investigation_data(trade_id)
+
+
 if __name__ == "__main__":
     mcp.run()
