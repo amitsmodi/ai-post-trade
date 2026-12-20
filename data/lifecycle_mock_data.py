@@ -175,13 +175,6 @@ LIFECYCLE_CASES = {
         ],
         "cashflows": [
             {
-                "cashflow_id": "CF201",
-                "source_event_id": "EV201",
-                "currency": "USD",
-                "amount": "100.00",
-                "lifecycle_status": "ELIGIBLE",
-            },
-            {
                 "cashflow_id": "CF202",
                 "source_event_id": "EV202",
                 "currency": "USD",
@@ -190,13 +183,6 @@ LIFECYCLE_CASES = {
             },
         ],
         "settlements": [
-            {
-                "settlement_id": "ST201",
-                "cashflow_id": "CF201",
-                "amount": "100.00",
-                "processing_state": "CREATED",
-                "isSynthetic": False,
-            },
             {
                 "settlement_id": "ST202",
                 "cashflow_id": "CF202",
