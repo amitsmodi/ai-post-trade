@@ -51,24 +51,33 @@ def classify_amendment(
         "EXCEPTION",
     }
 
+    direction = (
+        "INCREASE" if delta > 0
+        else "DECREASE" if delta < 0
+        else "NO_CHANGE"
+    )
+
     if settled:
         return {
             "settlement_action": "CREATE_DELTA_SETTLEMENT",
             "delta_amount": str(delta),
+            "delta_direction": direction,
             "cashflow_action": "APPLY_AMENDMENT_LIFECYCLE",
         }
 
     if original_settlement_state not in pre_settlement_states:
         return {
             "settlement_action": "UNKNOWN",
-            "delta_amount": str(delta),
+            "amount_change": str(delta),
+            "amount_change_direction": direction,
             "cashflow_action": "APPLY_AMENDMENT_LIFECYCLE",
             "reason": "Original settlement state is not sufficient to select settlement treatment.",
         }
 
     return {
         "settlement_action": "CREATE_NEW_STYLE_SETTLEMENT",
-        "delta_amount": str(delta),
+        "amount_change": str(delta),
+        "amount_change_direction": direction,
         "cashflow_action": "APPLY_AMENDMENT_LIFECYCLE",
     }
 
