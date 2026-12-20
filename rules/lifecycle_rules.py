@@ -100,6 +100,8 @@ def investigate_synthetic_cancellation(
 
     common = {
         "synthetic_settlement_id": synthetic_settlement.get("settlement_id"),
+        "synthetic_state": state,
+        "synthetic_state_consistent": state == SYNTHETIC_TERMINAL_STATE,
         "is_synthetic": True,
         "counts_as_financial_settlement": False,
         "aggregate_amount": str(synthetic_settlement.get("amount", "")),
