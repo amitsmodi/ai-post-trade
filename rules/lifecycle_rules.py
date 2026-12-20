@@ -47,7 +47,7 @@ def classify_amendment(
         }
 
     return {
-        "settlement_action": "CREATE_REPLACEMENT_SETTLEMENT",
+        "settlement_action": "CREATE_NEW_STYLE_SETTLEMENT",
         "delta_amount": str(delta),
         "cashflow_action": "APPLY_AMENDMENT_LIFECYCLE",
     }
