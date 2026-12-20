@@ -1,6 +1,5 @@
 from data.lifecycle_mock_data import LIFECYCLE_CASES
 from rules.lifecycle_rules import (
-    calculate_amendment_delta,
     classify_amendment,
     investigate_synthetic_cancellation,
     investigate_direct_cancellation,
@@ -37,9 +36,6 @@ def get_lifecycle_investigation_data(trade_id: str) -> dict:
         )
         amendment_analyses.append({
             "event_id": event.get("event_id"),
-            "delta_amount": str(
-                calculate_amendment_delta(original_amount, amended_amount)
-            ),
             **analysis,
         })
 
