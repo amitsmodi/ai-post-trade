@@ -37,7 +37,11 @@ def classify_amendment(
     This function models only the settlement service decision.
     """
     delta = calculate_amendment_delta(original_amount, amended_amount)
-    settled = original_settlement_state == "SETTLED"
+    settled = original_settlement_state in {
+        "SETTLED",
+        "PARTIALLY_SETTLED",
+        "COMPLETELY_SETTLED",
+    }
     pre_settlement_states = {
         "CREATED",
         "AWAITING_SI",
