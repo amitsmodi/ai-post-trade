@@ -1,5 +1,6 @@
 from enum import Enum
-from pydantic import BaseModel\nfrom typing import Any
+from typing import Any
+from pydantic import BaseModel
 
 
 class SettlementStatus(str, Enum):
