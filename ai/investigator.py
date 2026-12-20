@@ -136,8 +136,8 @@ def assemble_investigation_result(
         ui_state = "NOT_CHECKED"
         ui_consistent = UIConsistency.NOT_APPLICABLE
 
-    elif not ui_state:
-        # Trade exists, but UI state is unavailable.
+    elif not ui_state or ui_state == "NOT_FOUND":
+        # Trade exists, but no UI read-model record is available.
         ui_state = "NOT_CHECKED"
         ui_consistent = UIConsistency.NOT_CHECKED
 
