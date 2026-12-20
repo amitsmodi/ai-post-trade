@@ -176,3 +176,50 @@ def count_financial_settlements(settlements: list[dict[str, Any]]) -> int:
         for item in settlements
         if isinstance(item, dict) and item.get("isSynthetic") is not True
     )
+
+
+
+def investigate_direct_cancellation(
+    cashflows: list[dict[str, Any]],
+    settlements: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """
+    Assess a non-synthetic cancellation, normally used before settlement.
+
+    Cashflow lifecycle state and settlement cancellation state are checked
+    independently. Every financial settlement must be CANCELLED.
+    """
+    active_cashflows = [
+        item.get("cashflow_id")
+        for item in cashflows
+        if isinstance(item, dict) and item.get("lifecycle_status") != "DELETED"
+    ]
+    outstanding_settlements = [
+        item.get("settlement_id")
+        for item in settlements
+        if isinstance(item, dict)
+        and item.get("isSynthetic") is not True
+        and item.get("processing_state") != "CANCELLED"
+    ]
+
+    complete = not active_cashflows and not outstanding_settlements
+
+    return {
+        "classification": (
+            "CANCELLATION_COMPLETE"
+            if complete
+            else "CANCELLATION_INCOMPLETE"
+        ),
+        "cancellation_type": "DIRECT",
+        "cashflows_not_deleted": active_cashflows,
+        "underlying_settlements_checked": len([
+            item for item in settlements
+            if isinstance(item, dict) and item.get("isSynthetic") is not True
+        ]),
+        "outstanding_settlement_ids": outstanding_settlements,
+        "reason": (
+            "Cashflows are deleted and all financial settlements are CANCELLED."
+            if complete
+            else "At least one cashflow is not deleted or one financial settlement is not CANCELLED."
+        ),
+    }
