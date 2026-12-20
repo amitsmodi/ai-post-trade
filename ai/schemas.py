@@ -32,6 +32,7 @@ class InvestigationResult(BaseModel):
     ui_consistent: UIConsistency
     lifecycle_events: list[dict[str, Any]]
     amendment_analyses: list[dict[str, Any]]
+    financial_settlements: list[dict[str, Any]]
     synthetic_cancellation: dict[str, Any] | None
     cancellation_analysis: dict[str, Any] | None
 
