@@ -8,6 +8,7 @@ def test_post_settlement_amendment_delta_and_incomplete_synthetic_cancel():
     assert result["found"] is True
     assert result["amendment_analyses"][0]["settlement_action"] == "CREATE_DELTA_SETTLEMENT"
     assert result["amendment_analyses"][0]["delta_amount"] == "20.00"
+    assert result["amendment_analyses"][0]["delta_direction"] == "INCREASE"
     assert result["synthetic_cancellation"]["amount"] == "120.00"
     assert result["cancellation_analysis"]["classification"] == "CANCELLATION_INCOMPLETE"
     assert result["cancellation_analysis"]["outstanding_settlement_ids"] == ["ST002"]
@@ -27,6 +28,8 @@ def test_pre_settlement_amendment_uses_replacement_flow_not_delta():
     result = get_lifecycle_investigation_data("FXLIFE003")
 
     assert result["amendment_analyses"][0]["settlement_action"] == "CREATE_NEW_STYLE_SETTLEMENT"
+    assert result["amendment_analyses"][0]["amount_change"] == "20.00"
+    assert "delta_amount" not in result["amendment_analyses"][0]
     assert result["amendment_analyses"][0]["cashflow_action"] == "APPLY_AMENDMENT_LIFECYCLE"
     assert len(result["cashflows"]) == 1
     assert result["cashflows"][0]["amount"] == "120.00"
