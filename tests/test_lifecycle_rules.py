@@ -7,6 +7,7 @@ from rules.lifecycle_rules import (
     classify_amendment,
     count_financial_settlements,
     investigate_synthetic_cancellation,
+    investigate_direct_cancellation,
 )
 
 
@@ -86,3 +87,27 @@ def test_synthetic_record_is_not_counted_as_financial_settlement():
         {"settlement_id": "ST3", "isSynthetic": True},
     ]
     assert count_financial_settlements(records) == 2
+
+
+
+def test_partial_settlement_uses_delta_treatment():
+    result = classify_amendment("100.00", "120.00", "PARTIALLY_SETTLED")
+    assert result["settlement_action"] == "CREATE_DELTA_SETTLEMENT"
+
+
+def test_direct_cancellation_requires_deleted_cashflows_and_cancelled_settlements():
+    result = investigate_direct_cancellation(
+        cashflows=[{"cashflow_id": "CF1", "lifecycle_status": "DELETED"}],
+        settlements=[{"settlement_id": "ST1", "processing_state": "CANCELLED"}],
+    )
+    assert result["classification"] == "CANCELLATION_COMPLETE"
+    assert result["outstanding_settlement_ids"] == []
+
+
+def test_direct_cancellation_reports_unfinished_settlement():
+    result = investigate_direct_cancellation(
+        cashflows=[{"cashflow_id": "CF1", "lifecycle_status": "DELETED"}],
+        settlements=[{"settlement_id": "ST1", "processing_state": "CREATED"}],
+    )
+    assert result["classification"] == "CANCELLATION_INCOMPLETE"
+    assert result["outstanding_settlement_ids"] == ["ST1"]
