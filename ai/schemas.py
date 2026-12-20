@@ -1,5 +1,5 @@
 from enum import Enum
-from pydantic import BaseModel
+from pydantic import BaseModel\nfrom typing import Any
 
 
 class SettlementStatus(str, Enum):
@@ -29,6 +29,10 @@ class InvestigationResult(BaseModel):
     recommended_action: str
     ui_state: str
     ui_consistent: UIConsistency
+    lifecycle_events: list[dict[str, Any]]
+    amendment_analyses: list[dict[str, Any]]
+    synthetic_cancellation: dict[str, Any] | None
+    cancellation_analysis: dict[str, Any] | None
 
 
 class InvestigationNarrative(BaseModel):
