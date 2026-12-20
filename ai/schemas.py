@@ -31,6 +31,11 @@ class InvestigationResult(BaseModel):
     ui_consistent: UIConsistency
 
 
+class InvestigationNarrative(BaseModel):
+    likely_root_cause: str
+    description: str
+    evidence: list[str]
+    recommended_action: str
 
 def trade_tool_schema(name, description):
     return {

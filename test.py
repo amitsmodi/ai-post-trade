@@ -1,51 +1,22 @@
+from rules.settlement_rules import compare_ui_settlement_state
 
-import asyncio
+result = compare_ui_settlement_state(
+    "EXCEPTION",
+    "RISK_CHECK_FAILED"
+)
 
-from mcp import Client, StdioServerParameters
+print(result)
 
+result = compare_ui_settlement_state(
+    "RISK_CHECK_FAILED",
+    "RISK_CHECK_FAILED"
+)
 
-async def main():
+print(result)
 
-    print("Jai Baberi")
+result = compare_ui_settlement_state(
+    None,
+    None
+)
 
-    server_params = StdioServerParameters(
-        command="py",
-        args=["mcp_server.py"]
-    )
-
-    async with Client(server_params) as client:
-
-        print("Connected to MCP server")
-
-        trade_id = "FX12345"
-
-        events, cashflows, settlements = await asyncio.gather(
-
-            client.call_tool(
-                "get_events_tool",
-                {"trade_id": trade_id}
-            ),
-
-            client.call_tool(
-                "get_cashflows_tool",
-                {"trade_id": trade_id}
-            ),
-
-            client.call_tool(
-                "get_settlement_tool",
-                {"trade_id": trade_id}
-            )
-        )
-
-        print("\nEVENTS:")
-        print(events)
-
-        print("\nCASHFLOWS:")
-        print(cashflows)
-
-        print("\nSETTLEMENTS:")
-        print(settlements)
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
+print(result)

@@ -2,10 +2,15 @@ import json
 import asyncio
 from typing import Any
 from unittest import result
-
 from openai import OpenAI
 from mcp import Client
-from ai.schemas import InvestigationResult
+from ai.schemas import (
+    InvestigationNarrative,
+    InvestigationResult,
+    SettlementStatus,
+    UIConsistency,
+)
+from rules.settlement_rules import compare_ui_settlement_state
 from ai.prompts import SYSTEM_INSTRUCTIONS
 from ai.schemas import INVESTIGATION_SCHEMA, TOOLS
 from rules.settlement_rules import check_settlement_state
@@ -53,7 +58,122 @@ def _get_tool_result_list(
     return values
 
 
-def investigate(trade_id="FX12345", max_tool_calls=10, client=None):
+def assemble_investigation_result(
+    trade_id: str,
+    tool_evidence: dict[str, Any],
+    narrative: InvestigationNarrative,
+) -> InvestigationResult:
+
+    # 1. Extract trade facts
+    trade_result = tool_evidence.get("get_trade_tool") or {}
+    trade = trade_result.get("trade") or {}
+    trade_status = trade.get("status", "UNKNOWN")
+
+    # 2. Extract lifecycle events
+    events = _get_tool_result_list(
+        tool_evidence, "get_events_tool", "events"
+    )
+
+    event_statuses = [
+        event.get("event_status", "UNKNOWN")
+        for event in events
+        if isinstance(event, dict)
+    ]
+
+    # 3. Extract cashflows
+    cashflows = _get_tool_result_list(
+        tool_evidence, "get_cashflows_tool", "cashflows"
+    )
+    cashflow_count = len(cashflows)
+
+    # 4. Extract settlements
+    settlement_groups = _get_tool_result_list(
+        tool_evidence, "get_settlement_tool", "settlements"
+    )
+
+    settlement_records = [
+        settlement
+        for group in settlement_groups
+        if isinstance(group, dict)
+        for settlement in group.get("settlements", [])
+        if isinstance(settlement, dict)
+    ]
+
+    settlement_count = len(settlement_records)
+
+    processing_states = [
+        settlement.get("processing_state", "UNKNOWN")
+        for settlement in settlement_records
+    ]
+
+    unique_states = set(processing_states)
+
+    # 5. Calculate UI consistency
+    ui_result = tool_evidence.get(
+        "get_ui_settlement_state_tool"
+    ) or {}
+
+    ui_settlement = ui_result.get("ui_settlement") or {}
+    ui_state = ui_settlement.get("state")
+
+    if not trade_result.get("found", False):
+        # Trade does not exist: UI check is not applicable.
+        ui_state = "NOT_CHECKED"
+        ui_consistent = UIConsistency.NOT_APPLICABLE
+
+    elif not ui_state:
+        # Trade exists, but UI state is unavailable.
+        ui_state = "NOT_CHECKED"
+        ui_consistent = UIConsistency.NOT_CHECKED
+
+    elif len(unique_states) == 1 and "UNKNOWN" not in unique_states:
+        # Compare authoritative transaction state with UI state.
+        comparison = compare_ui_settlement_state(
+            next(iter(unique_states)),
+            ui_state
+        )
+        ui_consistent = UIConsistency(
+            comparison["ui_consistent"]
+        )
+
+    else:
+        # No single reliable transaction state to compare.
+        ui_consistent = UIConsistency.NOT_CHECKED
+
+    # 6. Settlement status — conservative interim rule
+    settled_states = {"SETTLED"}
+
+    if processing_states and all(
+        state in settled_states for state in processing_states
+    ):
+        settlement_status = SettlementStatus.COMPLETELY_SETTLED
+
+    elif any(
+        state in settled_states for state in processing_states
+    ):
+        settlement_status = SettlementStatus.PARTIALLY_SETTLED
+
+    else:
+        settlement_status = SettlementStatus.NOT_SETTLED
+
+    # 7. Assemble final result
+    return InvestigationResult(
+        trade_id=trade_id,
+        cashflow_count=cashflow_count,
+        settlement_count=settlement_count,
+        settlement_status=settlement_status,
+        trade_status=trade_status,
+        event_statuses=event_statuses,
+        processing_states=processing_states,
+        likely_root_cause=narrative.likely_root_cause,
+        description=narrative.description,
+        evidence=narrative.evidence,
+        recommended_action=narrative.recommended_action,
+        ui_state=ui_state,
+        ui_consistent=ui_consistent,
+    )
+
+def investigate(trade_id="FX99999", max_tool_calls=10, client=None):
     client = client or OpenAI()
     input_items = [{"role": "user", "content": f"Why has {trade_id} not settled?"}]
     tool_call_count = 0
@@ -150,6 +270,10 @@ async def investigate_with_mcp(
         tools=stage_tools,
     )
 
+    tool_evidence = {
+        "get_trade_tool": json.loads(trade_output)
+    }
+
     while True:
         function_calls = [
             item for item in response.output if item.type == "function_call"
@@ -177,9 +301,6 @@ async def investigate_with_mcp(
         ]
 
         # Preserve evidence for Python.
-        tool_evidence = {}
-        tool_evidence["get_trade_tool"] = json.loads(trade_output)
-
         for result in tool_results:
             if result["tool_data"] is not None:
                 tool_evidence[result["tool_name"]] = result["tool_data"]
@@ -210,24 +331,89 @@ async def investigate_with_mcp(
         print("Calculated cashflow count:", cashflow_count)
         print("Calculated settlement count:", settlement_count)
 
-        response = openai_client.responses.parse(
-        model="gpt-5.6",
-        instructions=SYSTEM_INSTRUCTIONS,
-        input=[
-            {
-                "role": "user",
-                "content": (
-                    f"Investigate trade {trade_id}.\n"
-                    f"Evidence collected: {json.dumps(tool_evidence)}\n"
-                    f"Python-calculated cashflow count: {cashflow_count}\n"
-                    f"Python-calculated settlement count: {settlement_count}\n"
-                    "Produce the investigation narrative using the supplied evidence."
-                )
+        settlements = _get_tool_result_list(
+            tool_evidence,
+            "get_settlement_tool",
+            "settlements"
+        )
+
+        print("DEBUG settlement evidence:", json.dumps(
+            tool_evidence.get("get_settlement_tool"), indent=2
+        ))
+
+        print("DEBUG UI evidence:", json.dumps(
+            tool_evidence.get("get_ui_settlement_state_tool"), indent=2
+        ))
+
+        # Extract the UI settlement state from the tool evidence.
+        ui_result = tool_evidence.get("get_ui_settlement_state_tool")
+
+        print("DEBUG settlement evidence:", json.dumps(
+            tool_evidence.get("get_settlement_tool"), indent=2
+        ))
+
+        print("DEBUG UI evidence:", json.dumps(
+            tool_evidence.get("get_ui_settlement_state_tool"), indent=2
+        ))
+
+        # Extract transaction-side settlement states.
+        transaction_states = [
+            settlement.get("processing_state")
+            for cashflow in settlements
+            for settlement in cashflow.get("settlements", [])
+            if settlement.get("processing_state")
+        ]
+
+        # Extract the UI state.
+        ui_state = None
+
+        if isinstance(ui_result, dict):
+            ui_state = (
+                ui_result
+                .get("ui_settlement", {})
+                .get("state")
+            )
+
+        # Compare only when there is a single transaction state.
+        if len(set(transaction_states)) == 1:
+            ui_comparison = compare_ui_settlement_state(
+                transaction_states[0],
+                ui_state
+            )
+        else:
+            ui_comparison = {
+                "ui_consistent": "NOT_CHECKED",
+                "reason": "Transaction states are missing or contain multiple values."
             }
-        ],
-        text_format=InvestigationResult
+
+        print("Python-calculated UI consistency:", ui_comparison)
+
+        response = openai_client.responses.parse(
+            model="gpt-5.6",
+            instructions=SYSTEM_INSTRUCTIONS,
+            input=[
+                {
+                    "role": "user",
+                    "content": (
+                        f"Investigate trade {trade_id}.\n"
+                        f"Evidence collected: {json.dumps(tool_evidence)}\n"
+                        "Produce only the investigation narrative. "
+                        "Do not calculate or reproduce factual summary fields."
+                    )
+                }
+            ],
+            text_format=InvestigationNarrative
+        )
+
+    narrative = response.output_parsed
+
+    result = assemble_investigation_result(
+        trade_id=trade_id,
+        tool_evidence=tool_evidence,
+        narrative=narrative,
     )
 
-    result = response.output_parsed
+    print("\nFinal Investigation Result:")
     print(result.model_dump_json(indent=2))
-    return response.output_parsed
+
+    return result

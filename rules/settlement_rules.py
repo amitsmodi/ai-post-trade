@@ -65,3 +65,25 @@ def check_settlement_state(state, execution_time=None, current_time=None):
         current_time = datetime.fromisoformat(current_time)
 
     return investigate_settlement_state(state, execution_time, current_time)
+
+
+def compare_ui_settlement_state(transaction_state, ui_state):
+    if not transaction_state or not ui_state:
+        return {
+            "ui_consistent": "NOT_CHECKED",
+            "reason": "One or both settlement states are unavailable."
+        }
+
+    if transaction_state == ui_state:
+        return {
+            "ui_consistent": "CONSISTENT",
+            "reason": "Transaction and UI settlement states match."
+        }
+
+    return {
+        "ui_consistent": "INCONSISTENT",
+        "reason": (
+            f"Transaction state is {transaction_state}, "
+            f"but UI state is {ui_state}."
+        )
+    }

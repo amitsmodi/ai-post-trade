@@ -32,7 +32,7 @@ async def main() -> None:
             for tool in tools.tools
         ]
         openai_client = OpenAI()
-        trade_id = "FX12345"
+        trade_id = "FX99999"  # Replace with the actual trade ID you want to investigate
 
         print(f"Executing mandatory trade lookup: {trade_id}")
         trade_result = await client.call_tool(
