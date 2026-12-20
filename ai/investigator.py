@@ -27,6 +27,17 @@ from tools.trade_tools import (
 )
 
 
+NARRATIVE_INSTRUCTIONS = """
+You are the narrative component of a post-trade investigator.
+Explain only the evidence supplied by the application.
+Do not request or call tools.
+Do not calculate money amounts, settlement counts, or lifecycle classifications;
+those are calculated deterministically by Python.
+Do not invent missing facts. Separate confirmed evidence from possibilities.
+Explain synthetic cancellation records as aggregate control records, not
+additional financial obligations.
+"""
+
 TOOL_REGISTRY = {
     "get_trade": get_trade,
     "get_events": get_events,
@@ -325,7 +336,7 @@ async def investigate_with_mcp(
         if not function_calls:
             response = openai_client.responses.parse(
                 model="gpt-5.6",
-                instructions=SYSTEM_INSTRUCTIONS,
+                instructions=NARRATIVE_INSTRUCTIONS,
                 input=[
                     {
                         "role": "user",
@@ -450,7 +461,7 @@ async def investigate_with_mcp(
 
         response = openai_client.responses.parse(
             model="gpt-5.6",
-            instructions=SYSTEM_INSTRUCTIONS,
+            instructions=NARRATIVE_INSTRUCTIONS,
             input=[
                 {
                     "role": "user",
