@@ -38,12 +38,28 @@ def classify_amendment(
     """
     delta = calculate_amendment_delta(original_amount, amended_amount)
     settled = original_settlement_state == "SETTLED"
+    pre_settlement_states = {
+        "CREATED",
+        "AWAITING_SI",
+        "RISK_CHECK_FAILED",
+        "READY_TO_SETTLE",
+        "INSTRUCTION_SENT",
+        "EXCEPTION",
+    }
 
     if settled:
         return {
             "settlement_action": "CREATE_DELTA_SETTLEMENT",
             "delta_amount": str(delta),
             "cashflow_action": "APPLY_AMENDMENT_LIFECYCLE",
+        }
+
+    if original_settlement_state not in pre_settlement_states:
+        return {
+            "settlement_action": "UNKNOWN",
+            "delta_amount": str(delta),
+            "cashflow_action": "APPLY_AMENDMENT_LIFECYCLE",
+            "reason": "Original settlement state is not sufficient to select settlement treatment.",
         }
 
     return {
