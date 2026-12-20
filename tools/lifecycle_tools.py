@@ -3,6 +3,7 @@ from rules.lifecycle_rules import (
     calculate_amendment_delta,
     classify_amendment,
     investigate_synthetic_cancellation,
+    investigate_direct_cancellation,
 )
 
 
@@ -60,6 +61,11 @@ def get_lifecycle_investigation_data(trade_id: str) -> dict:
                 synthetic,
                 underlying_settlements=underlying,
             )
+    elif any(event.get("event_type") == "CANCEL" for event in case["events"]):
+        cancellation_analysis = investigate_direct_cancellation(
+            cashflows=case["cashflows"],
+            settlements=case["settlements"],
+        )
 
     return {
         "found": True,
