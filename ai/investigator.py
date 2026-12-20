@@ -18,7 +18,8 @@ from rules.investigation_policy import get_tools_for_stage
 from tools.replay_tools import get_replay
 from tools.tool_executor import execute_tool_call
 from rules.lifecycle_rules import count_financial_settlements
-from tools.lifecycle_tools import get_lifecycle_investigation_data\nfrom tools.trade_tools import (
+from tools.lifecycle_tools import get_lifecycle_investigation_data
+from tools.trade_tools import (
     calculate_settlement_status,
     get_cashflows,
     get_events,
