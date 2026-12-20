@@ -445,8 +445,8 @@ async def investigate_with_mcp(
                 .get("state")
             )
 
-        # Compare only when there is a single transaction state.
-        if len(set(transaction_states)) == 1:
+        # Compare only when there is one state and an actual UI record.
+        if len(set(transaction_states)) == 1 and ui_state and ui_state != "NOT_FOUND":
             ui_comparison = compare_ui_settlement_state(
                 transaction_states[0],
                 ui_state
