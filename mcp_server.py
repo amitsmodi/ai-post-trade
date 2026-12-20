@@ -2,6 +2,7 @@ from mcp.server import MCPServer
 
 from tools.replay_tools import get_replay
 from tools.rag_tools import search_settlement_procedures
+from tools.lifecycle_tools import get_lifecycle_investigation_data
 
 from tools.trade_tools import (
     get_trade,
