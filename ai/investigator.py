@@ -190,6 +190,7 @@ def assemble_investigation_result(
         ui_consistent=ui_consistent,
         lifecycle_events=lifecycle_events,
         amendment_analyses=amendment_analyses,
+        financial_settlements=settlement_records,
         synthetic_cancellation=synthetic_cancellation,
         cancellation_analysis=cancellation_analysis,
     )
