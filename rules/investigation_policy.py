@@ -13,7 +13,6 @@ TOOL_POLICIES = {
             "get_cashflows_tool",
             "get_settlement_tool",
             "get_ui_settlement_state_tool",
-            "get_lifecycle_investigation_tool",
             "search_settlement_procedures_tool",
             "get_replay_tool"
         }
