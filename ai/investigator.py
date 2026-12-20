@@ -17,7 +17,7 @@ from rules.settlement_rules import check_settlement_state
 from rules.investigation_policy import get_tools_for_stage
 from tools.replay_tools import get_replay
 from tools.tool_executor import execute_tool_call
-from tools.trade_tools import (
+from tools.lifecycle_tools import get_lifecycle_investigation_data\nfrom rules.lifecycle_rules import count_financial_settlements\nfrom tools.trade_tools import (
     calculate_settlement_status,
     get_cashflows,
     get_events,
@@ -97,9 +97,19 @@ def assemble_investigation_result(
         if isinstance(group, dict)
         for settlement in group.get("settlements", [])
         if isinstance(settlement, dict)
+        and settlement.get("isSynthetic") is not True
     ]
 
-    settlement_count = len(settlement_records)
+    # Synthetic settlements are aggregate/control records, never extra
+    # financial obligations. The transaction settlement tool also excludes
+    # them, but retain this defensive filter at the result boundary.
+    settlement_count = count_financial_settlements(settlement_records)
+
+    lifecycle_result = tool_evidence.get("get_lifecycle_investigation_tool") or {}
+    lifecycle_events = lifecycle_result.get("lifecycle_events") or events
+    amendment_analyses = lifecycle_result.get("amendment_analyses") or []
+    synthetic_cancellation = lifecycle_result.get("synthetic_cancellation")
+    cancellation_analysis = lifecycle_result.get("cancellation_analysis")
 
     processing_states = [
         settlement.get("processing_state", "UNKNOWN")
@@ -171,6 +181,10 @@ def assemble_investigation_result(
         recommended_action=narrative.recommended_action,
         ui_state=ui_state,
         ui_consistent=ui_consistent,
+        lifecycle_events=lifecycle_events,
+        amendment_analyses=amendment_analyses,
+        synthetic_cancellation=synthetic_cancellation,
+        cancellation_analysis=cancellation_analysis,
     )
 
 def investigate(trade_id="FX99999", max_tool_calls=10, client=None):
@@ -255,13 +269,41 @@ async def investigate_with_mcp(
     6. Never invent facts. Distinguish observed facts from assumptions.
     7. Report transaction-side settlement states and UI read-model states separately.
     """
-    user_question = (
-        f"Investigate trade {trade_id} and explain why it is missing.\n\n"
-        f"Initial trade lookup evidence:\n{trade_output}"
-    )
     stage_tools = get_tools_for_stage(openai_tools, investigation_stage)
     rag_call_count = {"count": 0}
     rag_lock = asyncio.Lock()
+
+    tool_evidence = {
+        "get_trade_tool": json.loads(trade_output)
+    }
+
+    # Lifecycle collection is application-controlled, not left to an LLM
+    # tool-choice decision. Trade-not-found investigations remain replay-only.
+    if investigation_stage == "TRADE_FOUND":
+        lifecycle_response = await client.call_tool(
+            "get_lifecycle_investigation_tool",
+            {"trade_id": trade_id},
+        )
+        if lifecycle_response.is_error:
+            raise RuntimeError("Lifecycle investigation lookup failed")
+
+        lifecycle_data = None
+        for content in lifecycle_response.content:
+            if hasattr(content, "text"):
+                lifecycle_data = json.loads(content.text)
+                break
+
+        if not isinstance(lifecycle_data, dict):
+            raise RuntimeError("Lifecycle investigation returned no JSON object")
+
+        tool_evidence["get_lifecycle_investigation_tool"] = lifecycle_data
+
+    user_question = (
+        f"Investigate trade {trade_id} and explain its post-trade lifecycle.\\n\\n"
+        f"Initial trade lookup evidence:\\n{trade_output}\\n\\n"
+        f"Deterministic lifecycle evidence:\\n"
+        f"{json.dumps(tool_evidence.get('get_lifecycle_investigation_tool', {}))}"
+    )
 
     response = openai_client.responses.create(
         model="gpt-5.6",
@@ -270,15 +312,27 @@ async def investigate_with_mcp(
         tools=stage_tools,
     )
 
-    tool_evidence = {
-        "get_trade_tool": json.loads(trade_output)
-    }
-
     while True:
         function_calls = [
             item for item in response.output if item.type == "function_call"
         ]
         if not function_calls:
+            response = openai_client.responses.parse(
+                model="gpt-5.6",
+                instructions=SYSTEM_INSTRUCTIONS,
+                input=[
+                    {
+                        "role": "user",
+                        "content": (
+                            f"Investigate trade {trade_id}.\\n"
+                            f"Evidence collected: {json.dumps(tool_evidence)}\\n"
+                            "Produce only the investigation narrative. "
+                            "Do not calculate or reproduce factual summary fields."
+                        )
+                    }
+                ],
+                text_format=InvestigationNarrative
+            )
             break
 
         tool_results = await asyncio.gather(
