@@ -71,9 +71,10 @@ def assemble_investigation_result(
     trade_status = trade.get("status", "UNKNOWN")
 
     # 2. Extract lifecycle events
+    lifecycle_result = tool_evidence.get("get_lifecycle_investigation_tool") or {}
     events = _get_tool_result_list(
         tool_evidence, "get_events_tool", "events"
-    )
+    ) or lifecycle_result.get("lifecycle_events", [])
 
     event_statuses = [
         event.get("event_status", "UNKNOWN")
@@ -84,7 +85,7 @@ def assemble_investigation_result(
     # 3. Extract cashflows
     cashflows = _get_tool_result_list(
         tool_evidence, "get_cashflows_tool", "cashflows"
-    )
+    ) or lifecycle_result.get("cashflows", [])
     cashflow_count = len(cashflows)
 
     # 4. Extract settlements
@@ -104,9 +105,13 @@ def assemble_investigation_result(
     # Synthetic settlements are aggregate/control records, never extra
     # financial obligations. The transaction settlement tool also excludes
     # them, but retain this defensive filter at the result boundary.
+    if not settlement_records:
+        settlement_records = [
+            item for item in lifecycle_result.get("financial_settlements", [])
+            if isinstance(item, dict) and item.get("isSynthetic") is not True
+        ]
     settlement_count = count_financial_settlements(settlement_records)
 
-    lifecycle_result = tool_evidence.get("get_lifecycle_investigation_tool") or {}
     lifecycle_events = lifecycle_result.get("lifecycle_events") or events
     amendment_analyses = lifecycle_result.get("amendment_analyses") or []
     synthetic_cancellation = lifecycle_result.get("synthetic_cancellation")
