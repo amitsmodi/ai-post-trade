@@ -194,3 +194,46 @@ LIFECYCLE_CASES = {
         "synthetic_cancellation": None,
     },
 }
+
+
+# Direct pre-settlement cancellation: no synthetic aggregate is needed.
+LIFECYCLE_CASES["FXLIFE004"] = {
+    "trade": {
+        "trade_id": "FXLIFE004",
+        "product": "FX Forward",
+        "status": "CANCELLED",
+        "value_date": "2027-01-15",
+    },
+    "events": [
+        {
+            "event_id": "EV401",
+            "event_type": "NEW",
+            "event_status": "PROCESSED",
+            "amount": "100.00",
+        },
+        {
+            "event_id": "EV402",
+            "event_type": "CANCEL",
+            "event_status": "PROCESSED",
+        },
+    ],
+    "cashflows": [
+        {
+            "cashflow_id": "CF401",
+            "source_event_id": "EV401",
+            "currency": "USD",
+            "amount": "100.00",
+            "lifecycle_status": "DELETED",
+        },
+    ],
+    "settlements": [
+        {
+            "settlement_id": "ST401",
+            "cashflow_id": "CF401",
+            "amount": "100.00",
+            "processing_state": "CANCELLED",
+            "isSynthetic": False,
+        },
+    ],
+    "synthetic_cancellation": None,
+}
