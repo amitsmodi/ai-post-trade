@@ -1,4 +1,5 @@
 from enum import Enum
+from typing import Any
 from pydantic import BaseModel
 
 
@@ -29,6 +30,11 @@ class InvestigationResult(BaseModel):
     recommended_action: str
     ui_state: str
     ui_consistent: UIConsistency
+    lifecycle_events: list[dict[str, Any]]
+    amendment_analyses: list[dict[str, Any]]
+    financial_settlements: list[dict[str, Any]]
+    synthetic_cancellation: dict[str, Any] | None
+    cancellation_analysis: dict[str, Any] | None
 
 
 class InvestigationNarrative(BaseModel):

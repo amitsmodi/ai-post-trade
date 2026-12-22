@@ -2,6 +2,7 @@ from mcp.server import MCPServer
 
 from tools.replay_tools import get_replay
 from tools.rag_tools import search_settlement_procedures
+from tools.lifecycle_tools import get_lifecycle_investigation_data
 
 from tools.trade_tools import (
     get_trade,
@@ -146,6 +147,13 @@ def get_ui_settlement_state_tool(trade_id: str) -> dict:
         "trade_id": trade_id,
         "ui_settlement": get_ui_settlement_state(trade_id)
     }
+
+
+@mcp.tool()
+def get_lifecycle_investigation_tool(trade_id: str) -> dict:
+    """Retrieve deterministic amendment and synthetic cancellation analysis."""
+    logger.info("get_lifecycle_investigation_tool called: trade_id=%s", trade_id)
+    return get_lifecycle_investigation_data(trade_id)
 
 
 if __name__ == "__main__":
