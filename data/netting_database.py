@@ -198,7 +198,9 @@ class NettingDatabase:
         sql = """
             SELECT id, cashflow_id, client_id, trading_account_id, amount,
                    currency, direction, value_date, product, cashflow_event,
-                   cashflow_status, netting_key, netting_rule_id, linkage_id
+                   cashflow_status, trade_id, child_trade_id, ndf_event,
+                   fixing_date, deliverable_currency, non_deliverable_currency,
+                   source_cashflow_id, netting_key, netting_rule_id, linkage_id
             FROM netting_cashflows
             WHERE client_id = ?
               AND cashflow_id = ?
