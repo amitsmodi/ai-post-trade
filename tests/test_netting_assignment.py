@@ -55,16 +55,16 @@ def test_matching_rule_assigns_netting_identity_and_persists_it():
 
     assert result["settlement_mode"] == NET
     assert result["netting_assignment"] == {
-        "netting_key": "IBM_MASTER|USD|2026-01-15",
+        "netting_key": "IBM|IBM_MASTER|USD|2026-01-15",
         "netting_rule_id": "NR001",
-        "linkage_id": r"IBM_MASTER\|USD\|2026-01-15|NR001",
+        "linkage_id": r"IBM\|IBM_MASTER\|USD\|2026-01-15|NR001",
     }
     assert result["netting_cashflow_record"]["netting_key"] == (
-        "IBM_MASTER|USD|2026-01-15"
+        "IBM|IBM_MASTER|USD|2026-01-15"
     )
     assert result["netting_cashflow_record"]["netting_rule_id"] == "NR001"
     assert result["netting_cashflow_record"]["linkage_id"] == (
-        r"IBM_MASTER\|USD\|2026-01-15|NR001"
+        r"IBM\|IBM_MASTER\|USD\|2026-01-15|NR001"
     )
 
 
@@ -106,7 +106,7 @@ def test_latest_matching_rule_is_used_for_assignment():
     assert result["netting_rule_id"] == "NR_NEW"
     assert result["netting_cashflow_record"]["netting_rule_id"] == "NR_NEW"
     assert result["netting_cashflow_record"]["netting_key"].startswith(
-        "IBM_NEW_MASTER|"
+        "IBM|IBM_NEW_MASTER|"
     )
 
 
@@ -188,9 +188,9 @@ def test_reversal_is_a_deep_copy():
     original = cashflow()
     original.update(
         {
-            "netting_key": "IBM_MASTER|USD|2026-01-15",
+            "netting_key": "IBM|IBM_MASTER|USD|2026-01-15",
             "netting_rule_id": "NR001",
-            "linkage_id": r"IBM_MASTER\|USD\|2026-01-15|NR001",
+            "linkage_id": r"IBM\|IBM_MASTER\|USD\|2026-01-15|NR001",
         }
     )
 
@@ -204,9 +204,9 @@ def test_already_cancelled_record_cannot_be_reversed_again():
     original = cashflow()
     original.update(
         {
-            "netting_key": "IBM_MASTER|USD|2026-01-15",
+            "netting_key": "IBM|IBM_MASTER|USD|2026-01-15",
             "netting_rule_id": "NR001",
-            "linkage_id": r"IBM_MASTER\|USD\|2026-01-15|NR001",
+            "linkage_id": r"IBM\|IBM_MASTER\|USD\|2026-01-15|NR001",
             "cashflow_status": "CANCELLED",
         }
     )
