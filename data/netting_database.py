@@ -161,6 +161,37 @@ class NettingDatabase:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def get_active_cashflow_record(
+        self,
+        client_id: str,
+        cashflow_id: str,
+    ) -> dict[str, Any] | None:
+        """Return the latest non-deleted NEW version for this client/cashflow."""
+        for field_name, value in {
+            "client_id": client_id,
+            "cashflow_id": cashflow_id,
+        }.items():
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{field_name} must be a non-empty string")
+
+        sql = """
+            SELECT id, cashflow_id, client_id, trading_account_id, amount,
+                   currency, direction, value_date, product, cashflow_event,
+                   cashflow_status, netting_key, netting_rule_id, linkage_id
+            FROM netting_cashflows
+            WHERE client_id = ?
+              AND cashflow_id = ?
+              AND UPPER(cashflow_status) = 'NEW'
+              AND UPPER(cashflow_event) != 'DELETE'
+            ORDER BY id DESC
+            LIMIT 1
+        """
+        with self._lock:
+            row = self._connection.execute(
+                sql, (client_id, cashflow_id)
+            ).fetchone()
+        return dict(row) if row is not None else None
+
     def close(self) -> None:
         with self._lock:
             self._connection.close()
