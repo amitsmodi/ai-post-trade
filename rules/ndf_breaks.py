@@ -45,8 +45,21 @@ def detect_missing_ndf_fixing_break(
         if row.get("trade_id") == trade_id and str(row.get("product", "")).upper() == "NDF":
             rows.append(row)
 
+    # The SQLite query is ordered by insertion ID. Retain only the latest
+    # persisted version of each cashflow so a later CANCELLED row supersedes
+    # the earlier NEW row without deleting audit history.
+    latest_by_cashflow_id: dict[str, Mapping[str, Any]] = {}
+    rows_without_id: list[Mapping[str, Any]] = []
+    for row in rows:
+        cashflow_id = row.get("cashflow_id")
+        if isinstance(cashflow_id, str) and cashflow_id:
+            latest_by_cashflow_id[cashflow_id] = row
+        else:
+            rows_without_id.append(row)
+    latest_rows = list(latest_by_cashflow_id.values()) + rows_without_id
+
     create_rows = [
-        row for row in rows
+        row for row in latest_rows
         if str(row.get("ndf_event", "")).upper() == "CRE"
         and str(row.get("cashflow_status", "NEW")).upper() == "NEW"
         and str(row.get("cashflow_event", "NEW")).upper() != "DELETE"
@@ -89,7 +102,7 @@ def detect_missing_ndf_fixing_break(
 
     received_currencies = {
         str(row.get("currency", "")).strip().upper()
-        for row in rows
+        for row in latest_rows
         if str(row.get("ndf_event", "")).upper() == "FXN"
         and str(row.get("cashflow_status", "")).upper() == "NEW"
         and str(row.get("cashflow_event", "")).upper() == "NEW"
