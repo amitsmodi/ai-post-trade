@@ -4,6 +4,7 @@ from rules.ndf_rules import (
     generate_ndf_create_cashflows,
     generate_ndf_fixing_cashflows,
 )
+from rules.netting_key import generate_netting_identity
 from tools.ndf_tools import get_missing_ndf_fixing_break
 
 
@@ -137,7 +138,11 @@ def test_break_lists_only_missing_currency_when_fixing_is_incomplete():
                 },
             ],
         )
-        persist_ndf_cashflows(database, fixed[:1], make_rule())
+        partial_fxn_row = dict(fixed[0])
+        partial_fxn_row.update(
+            generate_netting_identity(partial_fxn_row, make_rule())
+        )
+        database.insert_cashflow_records([partial_fxn_row])
         result = get_missing_ndf_fixing_break(
             "NDF_BREAK_01", "2026-03-11", database
         )
