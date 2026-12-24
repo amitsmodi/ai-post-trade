@@ -4,6 +4,7 @@ from tools.replay_tools import get_replay
 from tools.rag_tools import search_settlement_procedures
 from tools.lifecycle_tools import get_lifecycle_investigation_data
 from tools.netting_tools import get_netting_cashflows
+from tools.ndf_tools import get_missing_ndf_fixing_break
 
 from tools.trade_tools import (
     get_trade,
@@ -173,6 +174,24 @@ def get_netting_cashflows_tool(
         client_id=client_id,
         netting_key=netting_key,
         netting_rule_id=netting_rule_id,
+    )
+
+
+
+@mcp.tool()
+def check_missing_ndf_fixing_break_tool(
+    trade_id: str,
+    as_of_date: str,
+) -> dict:
+    """Check for missing NDF fixing cashflows and return an Operations break when due."""
+    logger.info(
+        "check_missing_ndf_fixing_break_tool called: trade_id=%s as_of_date=%s",
+        trade_id,
+        as_of_date,
+    )
+    return get_missing_ndf_fixing_break(
+        trade_id=trade_id,
+        as_of_date=as_of_date,
     )
 
 

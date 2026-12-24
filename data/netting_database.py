@@ -223,6 +223,26 @@ class NettingDatabase:
 
         return latest
 
+    def query_ndf_cashflows(self, trade_id: str) -> list[dict[str, Any]]:
+        """Retrieve all persisted NDF child cashflows for one parent trade."""
+        if not isinstance(trade_id, str) or not trade_id.strip():
+            raise ValueError("trade_id must be a non-empty string")
+
+        sql = """
+            SELECT id, cashflow_id, client_id, trading_account_id, amount,
+                   currency, direction, value_date, product, cashflow_event,
+                   cashflow_status, trade_id, child_trade_id, ndf_event,
+                   fixing_date, deliverable_currency, non_deliverable_currency,
+                   source_cashflow_id, netting_key, netting_rule_id, linkage_id
+            FROM netting_cashflows
+            WHERE trade_id = ?
+              AND UPPER(product) = 'NDF'
+            ORDER BY id
+        """
+        with self._lock:
+            rows = self._connection.execute(sql, (trade_id,)).fetchall()
+        return [dict(row) for row in rows]
+
     def close(self) -> None:
         with self._lock:
             self._connection.close()
