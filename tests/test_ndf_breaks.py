@@ -181,3 +181,46 @@ def test_unknown_trade_has_no_ndf_break():
         assert result["reason"] == "NO_NDF_CREATE_RECORDS"
     finally:
         database.close()
+
+
+
+def test_database_query_returns_both_child_trades_for_parent_trade():
+    database = NettingDatabase()
+    try:
+        persist_create_and_fixing(database)
+        rows = database.query_ndf_cashflows("NDF_BREAK_01")
+
+        assert len(rows) == 4
+        assert {row["child_trade_id"] for row in rows} == {
+            "NDF_BREAK_01-CRE",
+            "NDF_BREAK_01-FXN",
+        }
+        assert {row["ndf_event"] for row in rows} == {"CRE", "FXN"}
+    finally:
+        database.close()
+
+
+def test_missing_fixing_tool_is_allowed_only_for_existing_trades():
+    from rules.investigation_policy import is_tool_allowed
+
+    assert is_tool_allowed(
+        "check_missing_ndf_fixing_break_tool", "TRADE_FOUND"
+    ) is True
+    assert is_tool_allowed(
+        "check_missing_ndf_fixing_break_tool", "TRADE_NOT_FOUND"
+    ) is False
+
+
+def test_break_remains_detectable_when_check_runs_later_than_next_day():
+    database = NettingDatabase()
+    try:
+        persist_ndf_cashflows(database, create_rows(), make_rule())
+        result = get_missing_ndf_fixing_break(
+            "NDF_BREAK_01", "2026-03-14", database
+        )
+
+        assert result["break_found"] is True
+        assert result["break"]["detected_date"] == "2026-03-14"
+        assert result["break"]["fixing_date"] == "2026-03-10"
+    finally:
+        database.close()
