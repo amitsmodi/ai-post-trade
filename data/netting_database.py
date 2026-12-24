@@ -166,7 +166,12 @@ class NettingDatabase:
         client_id: str,
         cashflow_id: str,
     ) -> dict[str, Any] | None:
-        """Return the latest non-deleted NEW version for this client/cashflow."""
+        """Return the latest active version for this client/cashflow.
+
+        Read the latest ledger row first. Filtering out cancelled or DELETE
+        rows in SQL would expose an older NEW row and incorrectly make a
+        deleted cashflow appear active.
+        """
         for field_name, value in {
             "client_id": client_id,
             "cashflow_id": cashflow_id,
@@ -181,8 +186,6 @@ class NettingDatabase:
             FROM netting_cashflows
             WHERE client_id = ?
               AND cashflow_id = ?
-              AND UPPER(cashflow_status) = 'NEW'
-              AND UPPER(cashflow_event) != 'DELETE'
             ORDER BY id DESC
             LIMIT 1
         """
@@ -190,7 +193,17 @@ class NettingDatabase:
             row = self._connection.execute(
                 sql, (client_id, cashflow_id)
             ).fetchone()
-        return dict(row) if row is not None else None
+
+        if row is None:
+            return None
+
+        latest = dict(row)
+        if str(latest["cashflow_status"]).strip().upper() != "NEW":
+            return None
+        if str(latest["cashflow_event"]).strip().upper() == "DELETE":
+            return None
+
+        return latest
 
     def close(self) -> None:
         with self._lock:
