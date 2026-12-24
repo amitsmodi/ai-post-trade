@@ -322,3 +322,60 @@ def test_result_contains_audit_bucket_details():
         ("PAY", "NEW", "CANCELLED"),
         ("PAY", "AMEND", "NEW"),
     }
+
+
+
+def test_cancelled_record_preserves_original_netting_assignment():
+    # The original cashflow was assigned to the old rule/key when it arrived.
+    original = record(
+        "CF001",
+        "100",
+        "PAY",
+        "NEW",
+        "NEW",
+        netting_key="OLD_MASTER|USD|2026-01-15",
+        netting_rule_id="NR_OLD",
+    )
+
+    # Cancellation processing copies the entire persisted row and changes
+    # only cashflow_status. It must not re-evaluate current rule metadata.
+    cancelled = original.copy()
+    cancelled["cashflow_status"] = "CANCELLED"
+
+    assert {
+        key: value
+        for key, value in cancelled.items()
+        if key != "cashflow_status"
+    } == {
+        key: value
+        for key, value in original.items()
+        if key != "cashflow_status"
+    }
+
+    # A new amended version can be evaluated against current metadata and
+    # assigned to a different netting identity.
+    amended = record(
+        "CF001",
+        "120",
+        "PAY",
+        "AMEND",
+        "NEW",
+        netting_key="NEW_MASTER|USD|2026-01-15",
+        netting_rule_id="NR_NEW",
+    )
+
+    old_net = calculate_net_cashflow(
+        [original, cancelled, amended],
+        "OLD_MASTER|USD|2026-01-15",
+        "NR_OLD",
+    )
+    new_net = calculate_net_cashflow(
+        [original, cancelled, amended],
+        "NEW_MASTER|USD|2026-01-15",
+        "NR_NEW",
+    )
+
+    assert old_net["amount"] == Decimal("0")
+    assert old_net["pay_total"] == Decimal("0")
+    assert new_net["amount"] == Decimal("120")
+    assert new_net["direction"] == "PAY"
