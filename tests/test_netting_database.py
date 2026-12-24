@@ -105,3 +105,11 @@ def test_sql_query_result_flows_into_existing_calculator():
     assert calculation["receive_total"] == Decimal("70.00")
     assert calculation["amount"] == Decimal("30.00")
     assert calculation["direction"] == "PAY"
+
+
+
+def test_mcp_query_tool_is_available_only_for_existing_trade_stage():
+    from rules.investigation_policy import is_tool_allowed
+
+    assert is_tool_allowed("get_netting_cashflows_tool", "TRADE_FOUND") is True
+    assert is_tool_allowed("get_netting_cashflows_tool", "TRADE_NOT_FOUND") is False
