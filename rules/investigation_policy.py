@@ -15,7 +15,8 @@ TOOL_POLICIES = {
             "get_ui_settlement_state_tool",
             "search_settlement_procedures_tool",
             "get_replay_tool",
-            "get_netting_cashflows_tool"
+            "get_netting_cashflows_tool",
+            "check_missing_ndf_fixing_break_tool"
         }
     }
 }
