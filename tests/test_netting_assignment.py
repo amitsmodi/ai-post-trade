@@ -135,7 +135,7 @@ def test_custom_group_by_fields_are_used_when_assigning():
     result = assign_cashflow_to_netting(cashflow(), [selected_rule])
 
     assert result["netting_assignment"]["netting_key"] == (
-        "IBM_MASTER|USD|2026-01-15|FX_SPOT|ACC001"
+        "IBM|IBM_MASTER|USD|2026-01-15|FX_SPOT|ACC001"
     )
 
 
