@@ -156,3 +156,66 @@ def test_multi_account_netting_and_gross_assignment_end_to_end():
     assert independent_net["amount"] == Decimal("40.00")
     assert independent_net["direction"] == "PAY"
     assert independent_net["cashflow_record_count"] == 1
+
+
+
+def test_client_id_isolation_is_mandatory_even_for_unrestricted_rule():
+    # This deliberately broad rule has no client_id criterion. Both clients
+    # match the same rule, master account, currency, value date and group.
+    unrestricted_rule = {
+        "netting_rule_id": "NR_GLOBAL",
+        "start_date": "2026-01-01",
+        "end_date": "2026-12-31",
+        "criteria": [],
+        "master_account": "GLOBAL_MASTER",
+        "group_by_fields": ["currency", "value_date"],
+        "creation_timestamp": "2026-01-01T09:00:00Z",
+    }
+    rules = [unrestricted_rule]
+
+    ibm_cashflow = make_cashflow(
+        "CF_IBM", "IBM", "ACC_SHARED", "PAY", "100.00"
+    )
+    acme_cashflow = make_cashflow(
+        "CF_ACME", "ACME", "ACC_SHARED", "RECEIVE", "90.00"
+    )
+
+    ibm_assignment = assign_cashflow_to_netting(ibm_cashflow, rules)
+    acme_assignment = assign_cashflow_to_netting(acme_cashflow, rules)
+
+    assert ibm_assignment["settlement_mode"] == NET
+    assert acme_assignment["settlement_mode"] == NET
+    assert ibm_assignment["netting_rule_id"] == acme_assignment["netting_rule_id"]
+    assert (
+        ibm_assignment["netting_assignment"]["netting_key"]
+        != acme_assignment["netting_assignment"]["netting_key"]
+    )
+    assert ibm_assignment["netting_assignment"]["netting_key"].startswith("IBM|")
+    assert acme_assignment["netting_assignment"]["netting_key"].startswith("ACME|")
+
+    ledger = [
+        ibm_assignment["netting_cashflow_record"],
+        acme_assignment["netting_cashflow_record"],
+    ]
+
+    ibm_identity = ibm_assignment["netting_assignment"]
+    ibm_net = calculate_net_cashflow(
+        ledger,
+        ibm_identity["netting_key"],
+        ibm_identity["netting_rule_id"],
+    )
+    assert ibm_net["pay_total"] == Decimal("100.00")
+    assert ibm_net["receive_total"] == Decimal("0")
+    assert ibm_net["amount"] == Decimal("100.00")
+    assert ibm_net["direction"] == "PAY"
+
+    acme_identity = acme_assignment["netting_assignment"]
+    acme_net = calculate_net_cashflow(
+        ledger,
+        acme_identity["netting_key"],
+        acme_identity["netting_rule_id"],
+    )
+    assert acme_net["pay_total"] == Decimal("0")
+    assert acme_net["receive_total"] == Decimal("90.00")
+    assert acme_net["amount"] == Decimal("90.00")
+    assert acme_net["direction"] == "RECEIVE"

@@ -1,9 +1,9 @@
-"""Generate deterministic, delimiter-based netting keys and linkage IDs.
+"""Generate deterministic netting keys and linkage IDs.
 
-The master account is always part of the netting key. Additional key
-components are resolved from the configured group_by_fields in their
-configured order. The netting rule ID is deliberately kept out of the
-netting key and is combined with it only when creating the linkage ID.
+Client ID is a mandatory first-level isolation boundary. The master account
+is also always part of the key. Additional key components are resolved from
+configured group_by_fields in their configured order. The netting rule ID is
+kept out of the netting key and combined with it only in the linkage ID.
 """
 
 from __future__ import annotations
@@ -62,10 +62,11 @@ def generate_netting_key(
     netting_rule: Mapping[str, Any],
     delimiter: str = "|",
 ) -> str:
-    """Generate a netting key from master account and configured fields.
+    """Generate a key that cannot combine cashflows from different clients.
 
-    group_by_fields must be an ordered list of cashflow mapping keys.
-    If master_account is also listed there, it is included only once.
+    client_id is mandatory and always leads the key, followed by master_account.
+    group_by_fields then contribute in their configured order. If either
+    mandatory field is also listed in group_by_fields, it is included once.
     Field names are resolved exactly as supplied; no implicit aliases are
     guessed (for example, CCY must be mapped to the actual cashflow key first).
     """
@@ -73,6 +74,10 @@ def generate_netting_key(
         raise TypeError("cashflow must be a mapping")
     if not isinstance(netting_rule, Mapping):
         raise TypeError("netting_rule must be a mapping")
+
+    client_id = cashflow.get("client_id")
+    if not isinstance(client_id, str) or not client_id.strip():
+        raise ValueError("cashflow must contain a non-empty client_id")
 
     master_account = netting_rule.get("master_account")
     group_by_fields = netting_rule.get("group_by_fields")
@@ -91,19 +96,21 @@ def generate_netting_key(
     if len(set(group_by_fields)) != len(group_by_fields):
         raise ValueError("group_by_fields must not contain duplicate fields")
 
-    # The master account is mandatory and leads the key. If it is explicitly
-    # present in group_by_fields, do not append it a second time.
-    ordered_fields = ["master_account"] + [
-        field for field in group_by_fields if field != "master_account"
+    # These two dimensions are mandatory regardless of configurable grouping.
+    ordered_fields = ["client_id", "master_account"] + [
+        field
+        for field in group_by_fields
+        if field not in {"client_id", "master_account"}
     ]
 
     components: list[str] = []
     for field_name in ordered_fields:
-        value = (
-            master_account
-            if field_name == "master_account"
-            else cashflow.get(field_name)
-        )
+        if field_name == "client_id":
+            value = client_id
+        elif field_name == "master_account":
+            value = master_account
+        else:
+            value = cashflow.get(field_name)
         components.append(_serialize_component(value, field_name))
 
     return _join_components(components, delimiter)
