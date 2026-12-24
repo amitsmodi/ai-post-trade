@@ -24,6 +24,13 @@ _LEDGER_COLUMNS = (
     "product",
     "cashflow_event",
     "cashflow_status",
+    "trade_id",
+    "child_trade_id",
+    "ndf_event",
+    "fixing_date",
+    "deliverable_currency",
+    "non_deliverable_currency",
+    "source_cashflow_id",
     "netting_key",
     "netting_rule_id",
     "linkage_id",
@@ -76,6 +83,13 @@ class NettingDatabase:
                     product TEXT,
                     cashflow_event TEXT NOT NULL,
                     cashflow_status TEXT NOT NULL,
+                    trade_id TEXT,
+                    child_trade_id TEXT,
+                    ndf_event TEXT,
+                    fixing_date TEXT,
+                    deliverable_currency TEXT,
+                    non_deliverable_currency TEXT,
+                    source_cashflow_id TEXT,
                     netting_key TEXT NOT NULL,
                     netting_rule_id TEXT NOT NULL,
                     linkage_id TEXT NOT NULL
@@ -150,7 +164,9 @@ class NettingDatabase:
         sql = """
             SELECT id, cashflow_id, client_id, trading_account_id, amount,
                    currency, direction, value_date, product, cashflow_event,
-                   cashflow_status, netting_key, netting_rule_id, linkage_id
+                   cashflow_status, trade_id, child_trade_id, ndf_event,
+                   fixing_date, deliverable_currency, non_deliverable_currency,
+                   source_cashflow_id, netting_key, netting_rule_id, linkage_id
             FROM netting_cashflows
             WHERE client_id = ? AND netting_key = ? AND netting_rule_id = ?
             ORDER BY id
