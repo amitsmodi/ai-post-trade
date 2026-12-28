@@ -3,6 +3,8 @@ from mcp.server import MCPServer
 from tools.replay_tools import get_replay
 from tools.rag_tools import search_settlement_procedures
 from tools.lifecycle_tools import get_lifecycle_investigation_data
+from tools.netting_tools import get_netting_cashflows
+from tools.ndf_tools import get_missing_ndf_fixing_break
 
 from tools.trade_tools import (
     get_trade,
@@ -154,6 +156,43 @@ def get_lifecycle_investigation_tool(trade_id: str) -> dict:
     """Retrieve deterministic amendment and synthetic cancellation analysis."""
     logger.info("get_lifecycle_investigation_tool called: trade_id=%s", trade_id)
     return get_lifecycle_investigation_data(trade_id)
+
+
+@mcp.tool()
+def get_netting_cashflows_tool(
+    client_id: str,
+    netting_key: str,
+    netting_rule_id: str,
+) -> dict:
+    """Query cashflow ledger rows from the in-memory SQLite netting database."""
+    logger.info(
+        "get_netting_cashflows_tool called: client_id=%s netting_rule_id=%s",
+        client_id,
+        netting_rule_id,
+    )
+    return get_netting_cashflows(
+        client_id=client_id,
+        netting_key=netting_key,
+        netting_rule_id=netting_rule_id,
+    )
+
+
+
+@mcp.tool()
+def check_missing_ndf_fixing_break_tool(
+    trade_id: str,
+    as_of_date: str,
+) -> dict:
+    """Check for missing NDF fixing cashflows and return an Operations break when due."""
+    logger.info(
+        "check_missing_ndf_fixing_break_tool called: trade_id=%s as_of_date=%s",
+        trade_id,
+        as_of_date,
+    )
+    return get_missing_ndf_fixing_break(
+        trade_id=trade_id,
+        as_of_date=as_of_date,
+    )
 
 
 if __name__ == "__main__":

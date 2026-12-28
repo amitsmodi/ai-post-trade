@@ -16,7 +16,6 @@ def get_netting_cashflows(
         netting_key=netting_key,
         netting_rule_id=netting_rule_id,
     )
-
     return {
         "client_id": client_id,
         "netting_key": netting_key,
